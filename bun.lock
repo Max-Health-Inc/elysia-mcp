@@ -19,7 +19,7 @@
         "typescript-eslint": "^8.72.2",
       },
       "peerDependencies": {
-        "@maxhealth.tech/prefab": ">=0.3.13",
+        "@maxhealth.tech/prefab": ">=0.3.22",
         "@modelcontextprotocol/server": ">=2.0.0",
         "@sinclair/typebox": ">=0.34.0",
         "elysia": ">=1.2.0",
