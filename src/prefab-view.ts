@@ -9,18 +9,15 @@ import {
   autoForm,
   autoTable,
   fieldsFromJsonSchema,
-  PREFAB_RESOURCE_URI,
   type AutoFormField,
   type Component,
 } from '@maxhealth.tech/prefab'
 import type { ToolMetadata } from './types.js'
 import type { StructuredContent, ToolView, ToolViewContext } from './executor.js'
 import { getMergedInputSchema, typeboxToJsonSchema } from './typebox-schema.js'
+import { isRecord } from './guards.js'
 
-/** Tool `_meta` pointing an MCP Apps host at the renderer; goes on the tool definition, since hosts resolve `ui://` at list time. */
-export function uiToolMeta(resourceUri: string = PREFAB_RESOURCE_URI): { ui: { resourceUri: string } } {
-  return { ui: { resourceUri } }
-}
+export { uiToolMeta } from '@maxhealth.tech/prefab'
 
 /** Verb prefixes `pathToToolName` produces, stripped so a title reads as a noun. */
 const TOOL_VERBS = new Set(['create', 'update', 'delete', 'list', 'get', 'read', 'search'])
@@ -47,12 +44,8 @@ function verbOf(toolName: string): string | undefined {
 
 type Row = Record<string, unknown>
 
-function isRow(value: unknown): value is Row {
-  return value !== null && typeof value === 'object' && !Array.isArray(value)
-}
-
 function isRowList(value: unknown): value is Row[] {
-  return Array.isArray(value) && value.length > 0 && value.every(isRow)
+  return Array.isArray(value) && value.length > 0 && value.every(isRecord)
 }
 
 /** Unwrap a list envelope (`{ items: [...], total }`) only when it holds exactly one row array. */
@@ -81,7 +74,7 @@ export function defaultView(
 
   if (isRowList(payload)) return autoTable(payload.slice(0, maxRows), { title })
 
-  if (isRow(payload)) {
+  if (isRecord(payload)) {
     const list = unwrapList(payload)
     if (list !== undefined) return autoTable(list.slice(0, maxRows), { title })
     if (Object.keys(payload).length > 0) return autoDetail(payload, { title })
