@@ -1,6 +1,6 @@
 {
   "name": "@maxhealth.tech/elysia-mcp",
-  "version": "2.1.0",
+  "version": "2.1.1",
   "description": "Auto-generate MCP tools and resources from Elysia routes via introspection. TypeBox-to-Standard-Schema bridge and tool execution; the HTTP edge lives in @maxhealth.tech/mcp-http.",
   "license": "Apache-2.0",
   "type": "module",

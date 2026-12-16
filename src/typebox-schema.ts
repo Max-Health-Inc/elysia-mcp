@@ -51,12 +51,24 @@ export function typeboxToJsonSchema(schema: unknown): Record<string, unknown> | 
   }
 }
 
+const compiled = new Map<string, StandardSchemaWithJSON>()
+
+/** The SDK's validator keeps every schema object it compiles, so equal schemas share one. */
+function compiledSchema(jsonSchema: Record<string, unknown>): StandardSchemaWithJSON {
+  const key = JSON.stringify(jsonSchema)
+  const known = compiled.get(key)
+  if (known) return known
+  const schema = fromJsonSchema(jsonSchema)
+  compiled.set(key, schema)
+  return schema
+}
+
 /** Convert a TypeBox schema to the `registerTool` input Standard Schema, or undefined unless it is a readable object type. */
 export function typeboxToSchema(schema: unknown): StandardSchemaWithJSON | undefined {
   try {
     const jsonSchema = toPlainJsonSchema(schema)
     if (jsonSchema.type !== 'object' || !jsonSchema.properties) return undefined
-    return fromJsonSchema(jsonSchema)
+    return compiledSchema(jsonSchema)
   } catch {
     return undefined
   }
@@ -74,7 +86,7 @@ export function typeboxToOutputSchema(schema: unknown): StandardSchemaWithJSON |
     if (!jsonSchema.type && !jsonSchema.anyOf && !jsonSchema.oneOf && !jsonSchema.allOf && !jsonSchema.$ref) {
       return undefined
     }
-    return fromJsonSchema(jsonSchema)
+    return compiledSchema(jsonSchema)
   } catch {
     return undefined
   }
