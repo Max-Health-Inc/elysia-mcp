@@ -7,6 +7,7 @@ import { executeTool, executeResource, type DispatchableApp, type ExecuteOptions
 import { getMergedInputSchema, typeboxToSchema, typeboxToOutputSchema } from './typebox-schema.js'
 import { isRecord } from './guards.js'
 import type { ToolMetadata, ResourceMetadata } from './types.js'
+import { extractBearer } from '@maxhealth.tech/mcp-http'
 
 export interface RouteToolsOptions extends IntrospectOptions, ExecuteOptions {
   authToken?: string
@@ -108,6 +109,5 @@ export function toMcpServer(app: DispatchableApp, options: ToMcpServerOptions = 
 }
 
 export function bearerToken(request: Request | undefined): string | undefined {
-  const match = request?.headers.get('authorization')?.match(/^Bearer\s+(\S+)\s*$/i)
-  return match?.[1]
+  return extractBearer(request?.headers.get('authorization') ?? null) ?? undefined
 }

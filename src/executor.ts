@@ -4,6 +4,8 @@
 /** Calls dispatch through `app.handle()` so guards, response coercion and audit hooks run; pass the ROOT app. */
 
 import { Value } from '@sinclair/typebox/value'
+import type { CallToolResult } from '@modelcontextprotocol/server'
+import { toolText } from '@maxhealth.tech/mcp-http'
 import type { ToolMetadata, ResourceMetadata } from './types.js'
 import { getMergedInputSchema } from './typebox-schema.js'
 import { pathToToolName } from './introspect.js'
@@ -46,34 +48,24 @@ export async function executeTool(
   authToken: string | undefined,
   app: DispatchableApp,
   options?: ExecuteOptions,
-): Promise<{
-  content: { type: 'text'; text: string }[]
-  structuredContent?: StructuredContent
-  isError?: boolean
-}> {
+): Promise<CallToolResult> {
   try {
     const inputSchema = getMergedInputSchema(meta)
     if (inputSchema) {
       const valid = Value.Check(inputSchema, args)
       if (!valid) {
         const errors = [...Value.Errors(inputSchema, args)]
-        return {
-          content: [{ type: 'text', text: `Validation error: ${JSON.stringify(errors)}` }],
-          isError: true,
-        }
+        return toolText(`Validation error: ${JSON.stringify(errors)}`, { isError: true })
       }
     }
 
     const { status, text } = await dispatchThroughPipeline(app, meta.path, meta.method, args, authToken)
     if (status >= 400) {
-      return { content: [{ type: 'text', text }], isError: true }
+      return toolText(text, { isError: true })
     }
     return successResult(text, options, { toolName, meta })
   } catch (err) {
-    return {
-      content: [{ type: 'text', text: `Error executing ${toolName}: ${err instanceof Error ? err.message : String(err)}` }],
-      isError: true,
-    }
+    return toolText(`Error executing ${toolName}: ${err instanceof Error ? err.message : String(err)}`, { isError: true })
   }
 }
 
@@ -189,22 +181,14 @@ function successResult(
   text: string,
   options: ExecuteOptions | undefined,
   context: ToolViewContext,
-): {
-  content: { type: 'text'; text: string }[]
-  structuredContent?: StructuredContent
-} {
+): CallToolResult {
   const structured = toStructuredContent(text)
   // Clients reject an empty text block, e.g. after a 204.
   const chosen = chooseToolText(text, options?.textFormat)
-  const rendered = chosen.trim() === '' ? '(no content)' : chosen
-  const content = [{ type: 'text' as const, text: rendered }]
+  const result = toolText(chosen.trim() === '' ? '(no content)' : chosen)
 
-  const view = applyView(text, options?.view, context)
-  if (view !== undefined) return { content, structuredContent: view }
-
-  return structured !== undefined
-    ? { content, structuredContent: structured }
-    : { content }
+  const structuredContent = applyView(text, options?.view, context) ?? structured
+  return structuredContent !== undefined ? { ...result, structuredContent } : result
 }
 
 /** Render a payload through a view; a throwing view yields undefined so a successful call never fails on presentation. */
