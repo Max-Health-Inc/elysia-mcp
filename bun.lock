@@ -5,6 +5,7 @@
     "": {
       "name": "@max-network/elysia-mcp",
       "dependencies": {
+        "@maxhealth.tech/mcp-http": "^0.8.0",
         "@toon-format/toon": "^4.1.1",
       },
       "devDependencies": {
@@ -65,6 +66,8 @@
     "@keyv/bigmap": ["@keyv/bigmap@1.3.1", "", { "dependencies": { "hashery": "^1.4.0", "hookified": "^1.15.0" }, "peerDependencies": { "keyv": "^5.6.0" } }, "sha512-WbzE9sdmQtKy8vrNPa9BRnwZh5UF4s1KTmSK0KUVLo3eff5BlQNNWDnFOouNpKfPKDnms9xynJjsMYjMaT/aFQ=="],
 
     "@keyv/serialize": ["@keyv/serialize@1.1.1", "", {}, "sha512-dXn3FZhPv0US+7dtJsIi2R+c7qWYiReoEh5zUntWCf4oSpMNib8FDhSoed6m3QyZdx5hK7iLFkYk3rNxwt8vTA=="],
+
+    "@maxhealth.tech/mcp-http": ["@maxhealth.tech/mcp-http@0.8.0", "", { "dependencies": { "jose": "^6.2.18" }, "peerDependencies": { "@modelcontextprotocol/server": "^2.0.0", "hono": "^4.13.5 || ^5.0.0", "zod": "^4.2.0" }, "optionalPeers": ["hono", "zod"] }, "sha512-oqH/NB+WH/2Km0aRlwh1NWfiK422Z4/PBNH0EttaYNt7fMyyHl1z6LIMF6/oj7qZG2E2D9dkCOZ/GyThZumBTA=="],
 
     "@maxhealth.tech/prefab": ["@maxhealth.tech/prefab@0.3.22", "", {}, "sha512-jpg4iS+PBc04vVSrhJW0LUlkaauc33d1TfPd+jGXrp43M9PrrmnTf3FWYnb0R4BxTEJmfVboTV5K3pXFiQMHBg=="],
 
@@ -191,6 +194,8 @@
     "is-glob": ["is-glob@4.0.3", "", { "dependencies": { "is-extglob": "^2.1.1" } }, "sha512-xelSayHH36ZgE7ZWhli7pW34hNbNl8Ojv5KVmkJD4hBdD3th8Tfk9vYasLM+mXWOZhFkgZfxhLSnrwRr4elSSg=="],
 
     "isexe": ["isexe@2.0.0", "", {}, "sha512-RHxMLp9lnKHGHRng9QFhRCMbYAcVpn69smSGcq3f36xjgVVWThj4qqLbTLlq7Ssj8B+fIQ1EuCEGI2lKsyQeIw=="],
+
+    "jose": ["jose@6.3.1", "", {}, "sha512-mk93iX+xGxYGLrE4ClUZQ7ejfBIr6BO8ZZJ0/sFHlMAA1lJJRkVTN1eOOf+OWHvX6d0yEAixxyPOE7P6oZhOEg=="],
 
     "json-schema-traverse": ["json-schema-traverse@0.4.1", "", {}, "sha512-xbbCH5dCYU5T8LcEhhuh7HJ88HXuW3qsI3Y0zOZFKfZEHcpWiHU/Jxzk629Brsab/mMiHQti9wMP+845RPe3Vg=="],
 
