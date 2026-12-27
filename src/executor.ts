@@ -26,14 +26,17 @@ export interface ToolViewContext {
   meta: ToolMetadata
 }
 
+/** `_meta` entries carrying a view for the host's app; models never read `_meta`. */
+export type ViewMeta = Record<string, unknown>
+
 /**
- * Turn a payload into the UI wire object that replaces `structuredContent`; the text block keeps the data for the model.
- * Such a tool must not advertise a route-derived `outputSchema`. Return undefined to pass the payload through.
+ * Turn a payload into `_meta` entries that carry its view; `content` and `structuredContent` keep the data for the model.
+ * Return undefined to leave the result without a view.
  */
 export type ToolView = (
   payload: StructuredContent,
   context: ToolViewContext,
-) => StructuredContent | undefined
+) => ViewMeta | undefined
 
 /** Minimal Elysia app shape needed for pipeline dispatch. */
 export interface DispatchableApp {
@@ -69,10 +72,10 @@ export async function executeTool(
   }
 }
 
-/** A resource read: the text a client receives, plus a view when one rendered. */
+/** A resource read: the text a client receives, plus the `_meta` of a view when one rendered. */
 export interface ResourceResult {
   text: string
-  structuredContent?: StructuredContent
+  meta?: ViewMeta
 }
 
 /** Execute a GET route through the app's pipeline and return the serialized result. */
@@ -101,7 +104,7 @@ export async function executeResourceResult(
     meta,
   })
   const text = chooseToolText(serialized, options?.textFormat)
-  return view !== undefined ? { text, structuredContent: view } : { text }
+  return view !== undefined ? { text, meta: view } : { text }
 }
 
 async function readResource(
@@ -187,8 +190,9 @@ function successResult(
   const chosen = chooseToolText(text, options?.textFormat)
   const result = toolText(chosen.trim() === '' ? '(no content)' : chosen)
 
-  const structuredContent = applyView(text, options?.view, context) ?? structured
-  return structuredContent !== undefined ? { ...result, structuredContent } : result
+  const withData = structured !== undefined ? { ...result, structuredContent: structured } : result
+  const view = applyView(text, options?.view, context)
+  return view !== undefined ? { ...withData, _meta: view } : withData
 }
 
 /** Render a payload through a view; a throwing view yields undefined so a successful call never fails on presentation. */
@@ -196,7 +200,7 @@ export function applyView(
   serialized: string,
   view: ToolView | undefined,
   context: ToolViewContext,
-): StructuredContent | undefined {
+): ViewMeta | undefined {
   if (view === undefined) return undefined
   const payload = toStructuredContent(serialized)
   if (payload === undefined) return undefined

@@ -52,6 +52,7 @@ export {
   type ResourceResult,
   type StructuredContent,
   type ToolView,
+  type ViewMeta,
   type ToolViewContext,
   type DispatchableApp,
 } from './executor.js'

@@ -21,6 +21,15 @@ const context = { toolName: 'list_admin_roles', meta }
 
 const ROWS = [{ name: 'admin', active: true }, { name: 'user', active: false }]
 
+/** The view a lean result carries in `_meta`, whatever key prefab files it under. */
+function wireOf(meta: Record<string, unknown> | undefined): Record<string, unknown> {
+  const wire = Object.values(meta ?? {}).find(
+    (value): value is Record<string, unknown> => typeof value === 'object' && value !== null && '$prefab' in value,
+  )
+  if (wire === undefined) throw new Error('no prefab view in _meta')
+  return wire
+}
+
 /** The component type prefab serialized, for asserting which renderer ran. */
 function rootTypes(component: { toJSON(): unknown }): string {
   return JSON.stringify(component.toJSON())
@@ -75,10 +84,8 @@ describe('defaultView', () => {
 })
 
 describe('prefabView', () => {
-  it('emits the $prefab wire object', () => {
-    const wire = prefabView()(ROWS, context)
-    expect(wire).toBeDefined()
-    expect(Object.keys(wire as Record<string, unknown>)).toContain('$prefab')
+  it('emits the $prefab wire object as _meta', () => {
+    expect(Object.keys(wireOf(prefabView()(ROWS, context)))).toContain('$prefab')
   })
 
   it('lets a custom renderer take over, and falls through when it declines', () => {
@@ -92,9 +99,8 @@ describe('prefabView', () => {
 
   it('accepts a PrefabApp from a custom renderer without re-wrapping it', () => {
     const view = prefabView({ render: () => new PrefabApp({ title: 'Mine', view: Heading('Hi') }) })
-    const wire = view(ROWS, context) as { view: { children: unknown[] } }
-    expect(wire.view.children).toHaveLength(1)
-    expect(JSON.stringify(wire.view.children[0])).toContain('Hi')
+    const wire = wireOf(view(ROWS, context))
+    expect(wire.view).toMatchObject({ children: [{ type: 'Heading', content: 'Hi' }] })
   })
 
   it('reports the payloads it could not render', () => {
@@ -106,12 +112,14 @@ describe('prefabView', () => {
 })
 
 describe('prefabView through executeTool', () => {
-  it('puts the view in structuredContent and the data in the text block', async () => {
+  it('puts the view in _meta and leaves the model only the data', async () => {
     const roles: ToolMetadata = { path: '/admin/roles', method: 'GET', handler: () => ROWS, readOnly: true }
     const result = await executeTool('list_admin_roles', roles, {}, undefined, mountRoutes(roles), { view: prefabView() })
 
-    expect(Object.keys(result.structuredContent as Record<string, unknown>)).toContain('$prefab')
+    expect(Object.keys(wireOf(result._meta))).toContain('$prefab')
+    expect(result.structuredContent).toEqual(ROWS)
     expect(JSON.parse(result.content[0]?.text ?? '')).toEqual(ROWS)
+    expect(JSON.stringify([result.content, result.structuredContent])).not.toContain('$prefab')
   })
 
   it('leaves a scalar payload as it was', async () => {
@@ -140,8 +148,7 @@ describe('prefabView through executeResourceResult', () => {
     })
 
     expect(() => JSON.parse(result.text) as unknown).toThrow()
-    expect(Object.keys(result.structuredContent as Record<string, unknown>)).toContain('$prefab')
-    expect(JSON.stringify(result.structuredContent)).toContain('role-11')
+    expect(JSON.stringify(wireOf(result.meta))).toContain('role-11')
   })
 
   it('titles the view from the resource that answered, not from the calling tool', async () => {
@@ -152,7 +159,7 @@ describe('prefabView through executeResourceResult', () => {
       pathParams: [],
     }
     const result = await executeResourceResult(resource, {}, undefined, mountRoutes(resource), { view: prefabView() })
-    expect(JSON.stringify(result.structuredContent)).toContain('Admin smart apps')
+    expect(JSON.stringify(wireOf(result.meta))).toContain('Admin smart apps')
   })
 })
 

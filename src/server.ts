@@ -40,7 +40,7 @@ export function registerRouteTools(server: McpServer, app: DispatchableApp, opti
 
     const input = getMergedInputSchema(meta)
     const inputSchema = input ? typeboxToSchema(input) : undefined
-    const outputSchema = options.view ? undefined : typeboxToOutputSchema(meta.responseSchema)
+    const outputSchema = typeboxToOutputSchema(meta.responseSchema)
     const config = {
       description: describeTool(name, meta),
       annotations: meta.annotations,

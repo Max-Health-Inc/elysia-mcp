@@ -123,11 +123,15 @@ describe('registerRouteTools', () => {
     expect(names).toEqual(['get_ping'])
   })
 
-  it('does not advertise an output schema when a view replaces structuredContent', async () => {
-    const handler = serve(createApp(), { view: (payload) => payload })
-    const reply = await rpc(handler, 'tools/list')
-    const tools = (reply.result?.tools ?? []) as Array<Record<string, unknown>>
-    expect(tools.every((tool) => tool.outputSchema === undefined)).toBe(true)
+  it('keeps the output schema with a view, since structuredContent stays the route response', async () => {
+    const handler = serve(createApp(), { view: () => ({ 'test/view': true }) })
+    const listed = await rpc(handler, 'tools/list')
+    const tools = (listed.result?.tools ?? []) as Array<Record<string, unknown>>
+    expect(tools.find((tool) => tool.name === 'get_admin_roles')?.outputSchema).toBeDefined()
+
+    const created = await rpc(handler, 'tools/call', { name: 'create_admin_roles', arguments: { name: 'auditor' } }, 'good')
+    expect(created.result?.structuredContent).toEqual({ name: 'auditor' })
+    expect(created.result?._meta).toEqual({ 'test/view': true })
   })
 
   it('attaches _meta to every tool', async () => {
