@@ -10,7 +10,7 @@
       },
       "devDependencies": {
         "@eslint/js": "^10.0.1",
-        "@maxhealth.tech/prefab": "^0.3.22",
+        "@maxhealth.tech/prefab": "^0.3.29",
         "@modelcontextprotocol/server": "^2.4.0",
         "@sinclair/typebox": "^0.34.52",
         "@types/bun": "^1.4.4",
@@ -20,7 +20,7 @@
         "typescript-eslint": "^8.72.2",
       },
       "peerDependencies": {
-        "@maxhealth.tech/prefab": ">=0.3.22",
+        "@maxhealth.tech/prefab": ">=0.3.29",
         "@modelcontextprotocol/server": ">=2.0.0",
         "@sinclair/typebox": ">=0.34.0",
         "elysia": ">=1.2.0",
@@ -69,7 +69,7 @@
 
     "@maxhealth.tech/mcp-http": ["@maxhealth.tech/mcp-http@0.8.0", "", { "dependencies": { "jose": "^6.2.18" }, "peerDependencies": { "@modelcontextprotocol/server": "^2.0.0", "hono": "^4.13.5 || ^5.0.0", "zod": "^4.2.0" }, "optionalPeers": ["hono", "zod"] }, "sha512-oqH/NB+WH/2Km0aRlwh1NWfiK422Z4/PBNH0EttaYNt7fMyyHl1z6LIMF6/oj7qZG2E2D9dkCOZ/GyThZumBTA=="],
 
-    "@maxhealth.tech/prefab": ["@maxhealth.tech/prefab@0.3.22", "", {}, "sha512-jpg4iS+PBc04vVSrhJW0LUlkaauc33d1TfPd+jGXrp43M9PrrmnTf3FWYnb0R4BxTEJmfVboTV5K3pXFiQMHBg=="],
+    "@maxhealth.tech/prefab": ["@maxhealth.tech/prefab@0.3.29", "", {}, "sha512-3tAyA+OasvcWkRJotvRovZ9OLhtqqCn1pYlB5AY7JKyiPCb4JD9DJIhyJ7uIlDlSEWDcQl2NCaXJ6hrAgueEIQ=="],
 
     "@modelcontextprotocol/core": ["@modelcontextprotocol/core@2.4.0", "", { "dependencies": { "zod": "^4.2.0" } }, "sha512-z8QBKqdfXLPzkLQuG4xp8hrVEMm1PZ1IgxMN2sMbJiFiAKOWXnAzogXn2W4aqIBlP1ea6U5yiqVquvUNM1Cj6Q=="],
 

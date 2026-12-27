@@ -78,7 +78,7 @@ A route documented for OpenAPI needs nothing extra. `detail.operationId` names t
 - `authToken`, forwarded as `Authorization: Bearer` on every dispatch; `bearerToken(request)` reads it from the incoming request
 - `filter(toolName, meta)`, to hide tools per caller, for instance non-public ones from a caller without an admin role
 - `tools`, a map from a startup `extractRouteTools` call, so a request does not re-read the route table
-- `textFormat` and `view` (see [Text encoding](#text-encoding) and [Views](#views)); a server given a `view` advertises no `outputSchema`, since a view's result would not match it
+- `textFormat` and `view` (see [Text encoding](#text-encoding) and [Views](#views)); the route-derived `outputSchema` is advertised either way, since a view leaves `structuredContent` alone
 - `toolMeta`, attached as `_meta` to every tool, e.g. `uiToolMeta()`
 - `resources`: `true`, or `{ scheme, filter, resources }`, to register `GET` routes as MCP resources and URI templates as well
 - `serverInfo`, the name and version the server reports
@@ -176,17 +176,15 @@ Path params are percent-encoded into their segment, and a value of `.` or `..` i
 
 Both accept an optional `ExecuteOptions` as their last argument, carrying `textFormat` and `view`.
 
-`executeResourceResult` is `executeResource` with the view alongside the text, returning a `ResourceResult` — the `text` a client receives plus the `structuredContent` a view produced. A resource read answers with a string, which is all `resources/read` can carry, but a tool standing in for many resources (`read_resource`) returns a full tool result and can carry a view too.
+`executeResourceResult` is `executeResource` with the view alongside the text, returning a `ResourceResult` — the `text` a client receives plus the `meta` (`_meta` entries) a view produced. A resource read answers with a string, which is all `resources/read` can carry, but a tool standing in for many resources (`read_resource`) returns a full tool result and can carry a view too.
 
 ## Views
 
-A generated tool answers with JSON, so a host that can draw a UI has nothing to draw. `ExecuteOptions.view` is a function handed the payload plus the tool name and route it came from; what it returns replaces the payload as `structuredContent`, which is where an [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp) host looks — the host forwards the whole `CallToolResult` into its sandboxed iframe and the renderer reads the view from there.
+A generated tool answers with JSON, so a host that can draw a UI has nothing to draw. `ExecuteOptions.view` is a function handed the payload plus the tool name and route it came from; what it returns is merged into the result's `_meta`. An [MCP Apps](https://modelcontextprotocol.io/seps/1865-mcp-apps-interactive-user-interfaces-for-mcp) host forwards the whole `CallToolResult` into its sandboxed iframe, where the renderer reads the view, and keeps `_meta` out of model context.
 
-The text block is untouched and still carries the payload under whichever encoding `textFormat` chose. The model reads the data and pays nothing for the UI, because `structuredContent` never enters model context.
+The text block and `structuredContent` are untouched and still carry the payload. Hosts differ in what their model reads (`content`, `structuredContent`, or both), so the view goes where none of them looks, and the model pays nothing for the UI.
 
 A view is presentation and cannot fail a call: one that throws or returns `undefined` leaves the result byte-identical to what it would have been without a view. Error results never reach it. That is what makes enabling one globally safe — a tool either gains a UI or is left alone.
-
-One thing does have to change per tool: a tool whose `structuredContent` carries a view must **not** advertise an `outputSchema` derived from its route response, because the spec requires structured results to conform to the schema the tool declares.
 
 ### The prefab view
 
@@ -201,7 +199,7 @@ server.registerTool(name, { description, inputSchema, _meta: uiToolMeta() }, (ar
   executeTool(name, meta, args, token, app, { view: prefabView() }))
 ```
 
-`prefabView()` renders a list of records as a searchable table and a single record as a detail card. A list-shaped envelope holding exactly one array (`{ items: [...], total: 42 }`) is unwrapped; one holding two is left as a record, because picking which array is *the* table would be a guess. Anything else — a scalar, an empty body — renders nothing and keeps its JSON. That behaviour is `defaultView(payload, context, options?)`, exported so a custom view can fall back to it explicitly.
+`prefabView()` files the view under prefab's lean-result `_meta` key and renders a list of records as a searchable table and a single record as a detail card. A list-shaped envelope holding exactly one array (`{ items: [...], total: 42 }`) is unwrapped; one holding two is left as a record, because picking which array is *the* table would be a guess. Anything else — a scalar, an empty body — renders nothing and keeps its JSON. That behaviour is `defaultView(payload, context, options?)`, exported so a custom view can fall back to it explicitly.
 
 `PrefabViewOptions` shapes it: `render` overrides the view for chosen tools and falls through to the default when it declines, `maxRows` caps what is shipped into the iframe, and `onSkipped` reports the payloads that got no view.
 
@@ -236,7 +234,7 @@ The Streamable HTTP header contract a host's CORS layer has to honour lives in [
 
 ## Types
 
-`ToolView` renders a payload into the wire object a host displays, and `ToolViewContext` is what it is told about the call: the `toolName` and the route `meta`. `applyView` runs one under the guard described above, for handlers that assemble their own result.
+`ToolView` renders a payload into the `_meta` entries (`ViewMeta`) that carry the view a host displays, and `ToolViewContext` is what it is told about the call: the `toolName` and the route `meta`. `applyView` runs one under the guard described above, for handlers that assemble their own result.
 
 `ToolMetadata` carries a route's `path`, `method`, `handler`, its `schema`, `paramsSchema` and `responseSchema`, and the `public`, `readOnly` and `annotations` flags. `ResourceMetadata` is the `GET`-only equivalent, adding `pathParams`. `ToolAnnotations` is the MCP annotations object described above.
 

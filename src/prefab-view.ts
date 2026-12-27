@@ -13,7 +13,7 @@ import {
   type Component,
 } from '@maxhealth.tech/prefab'
 import type { ToolMetadata } from './types.js'
-import type { StructuredContent, ToolView, ToolViewContext } from './executor.js'
+import type { StructuredContent, ToolView, ToolViewContext, ViewMeta } from './executor.js'
 import { getMergedInputSchema, typeboxToJsonSchema } from './typebox-schema.js'
 import { isRecord } from './guards.js'
 
@@ -123,7 +123,12 @@ export function toolForm(
   })
 }
 
-/** A {@link ToolView} rendering payloads as prefab UIs; declined payloads keep their JSON `structuredContent`. */
+/** The `_meta` of a lean prefab result, where MCP Apps hosts hand the view to the iframe. */
+function viewMeta(app: PrefabApp): ViewMeta | undefined {
+  return app.toMcpResult({ facts: {} })._meta
+}
+
+/** A {@link ToolView} rendering payloads as prefab UIs in `_meta`; the model keeps reading the data alone. */
 export function prefabView(options?: PrefabViewOptions): ToolView {
   return (payload, context) => {
     const built = options?.render?.(payload, context) ?? defaultView(payload, context, options)
@@ -134,7 +139,6 @@ export function prefabView(options?: PrefabViewOptions): ToolView {
     const app = built instanceof PrefabApp
       ? built
       : new PrefabApp({ title: titleFromToolName(context.toolName), view: built })
-    const wire: StructuredContent = app.toJSON()
-    return wire
+    return viewMeta(app)
   }
 }
